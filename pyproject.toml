@@ -3,7 +3,7 @@ name = "my-librarian"
 version = "0.1.0"
 description = "A personal literature library that Claude and other AI apps can search, read and cite by page"
 readme = "README.md"
-requires-python = ">=3.12"
+requires-python = ">=3.12,<3.15"
 license = "AGPL-3.0-or-later"
 license-files = ["LICENSE", "src/my_librarian/ui/pdfjs/LICENSE"]
 authors = [{ name = "Shengqiao Lin" }]
