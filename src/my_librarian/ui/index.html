@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Librarian</title>
+<style>
+  :root {
+    --bg: #f7f6f3; --panel: #ffffff; --ink: #1f1e1c; --muted: #6f6c66; --line: #e6e3dd;
+    --accent: #2f5d50; --accent-soft: #e4eeea; --mark: #fbe9a6; --warn: #9a5b13; --warn-soft: #fbf0e0;
+    --sel: #eef3f1; --reader: #e9e7e2;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161615; --panel: #1e1e1c; --ink: #ecebe7; --muted: #9b988f; --line: #2e2d2a;
+      --accent: #8cc4b2; --accent-soft: #233630; --mark: #5a4b14; --warn: #e2b071; --warn-soft: #3a2c19;
+      --sel: #24302c; --reader: #2a2a28;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { background: var(--bg); color: var(--ink); font: 14px/1.55 -apple-system, "PingFang SC", "Helvetica Neue", sans-serif;
+         display: flex; flex-direction: column; overflow: hidden; }
+  header { display: flex; gap: 10px; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  header h1 { font-size: 15px; margin: 0 8px 0 0; font-weight: 600; white-space: nowrap; }
+  #q { flex: 1; font: inherit; padding: 7px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); outline: none; }
+  #q:focus { border-color: var(--accent); }
+  select { font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); }
+  main { flex: 1; display: grid; grid-template-columns: 320px 1fr; min-height: 0; }
+  main.collapsed { grid-template-columns: 0 1fr; }
+  main.collapsed #list { visibility: hidden; }
+
+  /* list */
+  #list { overflow-y: auto; border-right: 1px solid var(--line); background: var(--panel); }
+  #count { padding: 8px 16px; color: var(--muted); font-size: 12px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--panel); }
+  .item { padding: 9px 16px; border-bottom: 1px solid var(--line); cursor: pointer; }
+  .item:hover { background: var(--sel); }
+  .item.active { background: var(--sel); box-shadow: inset 3px 0 0 var(--accent); }
+  .item .t { font-weight: 550; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .item .m { color: var(--muted); font-size: 12px; margin-top: 2px; display: flex; gap: 8px; align-items: center; }
+  .pill { font-size: 11px; padding: 0 6px; border-radius: 10px; background: var(--accent-soft); color: var(--accent); white-space: nowrap; }
+  .pill.off { background: transparent; color: var(--muted); border: 1px solid var(--line); }
+
+  /* reader column */
+  #reader { display: flex; flex-direction: column; min-width: 0; min-height: 0; position: relative; }
+  #bar { padding: 10px 16px 8px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  #bar .row { display: flex; gap: 12px; align-items: flex-start; }
+  #bar .info { flex: 1; min-width: 0; }
+  #bar .title { font-size: 16px; font-weight: 650; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #bar .sub { color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #bar .sub a { color: var(--accent); }
+  .actions { display: flex; gap: 6px; flex-shrink: 0; }
+  button { font: inherit; font-size: 13px; padding: 5px 10px; border-radius: 7px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; white-space: nowrap; }
+  button:hover { border-color: var(--accent); }
+  button.on { background: var(--accent); color: var(--panel); border-color: var(--accent); }
+  #hits { display: flex; gap: 6px; align-items: center; margin-top: 8px; overflow-x: auto; scrollbar-width: thin; }
+  #hits:empty { display: none; }
+  #hits .lbl { color: var(--muted); font-size: 12px; white-space: nowrap; }
+  .chip { font-size: 12px; padding: 1px 8px; border-radius: 10px; border: 1px solid var(--line); cursor: pointer; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .chip:hover { border-color: var(--accent); color: var(--accent); }
+  .chip.cur { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+  .quality { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .quality.warn { color: var(--warn); }
+  #stage { flex: 1; display: flex; min-height: 0; background: var(--reader); }
+  #pdf { flex: 1; border: 0; width: 100%; height: 100%; background: var(--reader); }
+  #nopdf { flex: 1; display: flex; align-items: center; justify-content: center; color: var(--muted); }
+  .empty { color: var(--muted); margin: auto; }
+
+  /* notes drawer */
+  #drawer { width: 380px; flex-shrink: 0; overflow-y: auto; border-left: 1px solid var(--line); background: var(--panel); padding: 14px 18px 48px; display: none; }
+  #drawer.open { display: block; }
+  #drawer section { margin-bottom: 20px; }
+  #drawer h3 { font-size: 12.5px; color: var(--muted); margin: 0 0 6px; font-weight: 600; border-bottom: 1px solid var(--line); padding-bottom: 4px; }
+  .tags { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 14px; }
+  .md p { margin: 0 0 8px; } .md ul { margin: 0 0 8px; padding-left: 18px; } .md li { margin-bottom: 3px; }
+  .md blockquote { margin: 0 0 6px; padding: 0 8px; border-left: 3px solid var(--line); color: var(--muted); font-size: 12px; }
+  .md .pg { color: var(--accent); cursor: pointer; }
+  textarea { width: 100%; min-height: 140px; font: inherit; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); resize: vertical; }
+  .saved { font-size: 12px; color: var(--muted); margin-left: 6px; font-weight: 400; }
+  details summary { cursor: pointer; color: var(--muted); font-size: 12.5px; font-weight: 600; }
+  .legacy { background: var(--warn-soft); padding: 8px 10px; border-radius: 8px; margin-top: 6px; }
+  body.dropping::after { content: attr(data-drop); position: fixed; inset: 12px; border: 2px dashed var(--accent); border-radius: 14px;
+    background: color-mix(in srgb, var(--bg) 85%, transparent); display: flex; align-items: center; justify-content: center;
+    font-size: 18px; color: var(--accent); z-index: 20; pointer-events: none; }
+  .item .book { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 1px; }
+  button.danger { color: #b3261e; } button.danger:hover { border-color: #b3261e; }
+  button.danger.solid { background: #b3261e; color: #fff; border-color: #b3261e; }
+  #modal { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; z-index: 30; }
+  #modal[hidden] { display: none; }
+  #modal .box { background: var(--panel); color: var(--ink); border-radius: 12px; padding: 20px 22px; width: min(460px, 92vw); box-shadow: 0 12px 40px rgba(0,0,0,.25); }
+  #modal .mt { font-size: 16px; font-weight: 650; margin-bottom: 10px; }
+  #modal .mb p { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+  #modal .chk { display: flex; gap: 8px; align-items: center; margin: 14px 0 4px; font-size: 13px; }
+  #modal .mbtns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+  #toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 6px 14px; border-radius: 8px; font-size: 13px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 10; }
+
+  @media (max-width: 900px) {
+    main { grid-template-columns: 1fr; grid-template-rows: 35vh 1fr; }
+    #list { border-right: none; border-bottom: 1px solid var(--line); }
+    #drawer { position: absolute; right: 0; top: 0; bottom: 0; width: min(380px, 100%); z-index: 5; }
+    header h1, #toggleList { display: none; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <button id="toggleList" title="Show or hide the list" data-zh-title="收起/展开列表">☰</button>
+  <h1>My Librarian</h1>
+  <input id="q" placeholder="Search titles, authors, tags, full text…" data-zh-placeholder="搜索标题、作者、标签、全文……" autofocus>
+  <select id="view"><option value="" data-zh="全部文献">All papers</option></select>
+  <select id="topic"><option value="" data-zh="全部主题">All topics</option></select>
+</header>
+<main id="main">
+  <div id="list"><div id="count"></div><div id="items"></div></div>
+  <div id="reader">
+    <div id="stage"><div class="empty" data-zh="选择左侧一篇文献">Choose a paper from the list</div></div>
+  </div>
+</main>
+<div id="toast"></div>
+<div id="modal" hidden><div class="box">
+  <div class="mt" data-zh="删除这篇文献？">Remove this paper?</div>
+  <div class="mb" id="modalBody"></div>
+  <label class="chk"><input type="checkbox" id="trashPdf"> <span data-zh="同时把 PDF 移到废纸篓（可从废纸篓恢复）">Also move the PDF to the Trash (you can restore it from there)</span></label>
+  <div class="mbtns"><button id="mCancel" data-zh="取消">Cancel</button><button id="mOk" class="danger solid" data-zh="删除">Remove</button></div>
+</div></div>
+<script>
+let CONF = {language: "en", links: [], inbox: "", skim: false};
+const t = (en, zh) => CONF.language === "zh" ? zh : en;
+function localise() {
+  document.body.dataset.drop = t("Drop to add to the library", "松开即可加入文献库");
+  if (CONF.language !== "zh") return;
+  document.documentElement.lang = "zh";
+  document.querySelectorAll("[data-zh]").forEach(e => { e.textContent = e.dataset.zh; });
+  document.querySelectorAll("[data-zh-title]").forEach(e => { e.title = e.dataset.zhTitle; });
+  document.querySelectorAll("[data-zh-placeholder]").forEach(e => { e.placeholder = e.dataset.zhPlaceholder; });
+}
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let papers = [], current = null, cur = null, timer = null;
+let drawerOpen = false;
+try { drawerOpen = localStorage.getItem("drawer") === "1"; } catch (e) {}
+
+function copy(text) { return fetch("/api/copy", {method: "POST", body: JSON.stringify({text})}); }
+
+// Drop PDFs anywhere on the window: they go to the inbox and are imported automatically.
+document.addEventListener("dragover", e => { e.preventDefault(); document.body.classList.add("dropping"); });
+document.addEventListener("dragleave", e => { if (!e.relatedTarget) document.body.classList.remove("dropping"); });
+document.addEventListener("drop", async e => {
+  e.preventDefault(); document.body.classList.remove("dropping");
+  const files = [...e.dataTransfer.files].filter(f => f.name.toLowerCase().endsWith(".pdf"));
+  if (!files.length) return toast(t("Only PDF files", "只接受 PDF 文件"));
+  for (const f of files) {
+    const r = await (await fetch("/api/upload", {method: "POST", headers: {"X-Filename": encodeURIComponent(f.name)}, body: f})).json();
+    if (!r.ok) toast(r.error);
+  }
+  toast(t(`${files.length} PDF(s) received; they appear here in a minute or two`, `已收下 ${files.length} 个 PDF，正在自动入库（约一两分钟）`));
+});
+
+function toast(msg) { const el = $("#toast"); el.textContent = msg; el.style.opacity = 1; setTimeout(() => el.style.opacity = 0, 1800); }
+
+// Minimal markdown; "PDF p.N" references become clickable page links.
+function md(s) {
+  const inline = x => esc(x).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/_(.+?)_/g, "<i>$1</i>")
+    .replace(/PDF p\.(\d+)/g, '<span class="pg" data-page="$1">PDF p.$1</span>');
+  return (s || "").split(/\n{2,}/).map(block => {
+    const lines = block.split("\n");
+    if (lines.every(l => /^\s*- /.test(l) || /^\s{2,}/.test(l)))
+      return "<ul>" + lines.filter(l => /^\s*- /.test(l)).map(l => "<li>" + inline(l.replace(/^\s*- /, "")) + "</li>").join("") + "</ul>";
+    if (lines.every(l => l.startsWith(">"))) return "<blockquote>" + inline(lines.map(l => l.replace(/^>\s?/, "")).join(" ")) + "</blockquote>";
+    return "<p>" + lines.map(inline).join("<br>") + "</p>";
+  }).join("");
+}
+
+async function load() {
+  const q = $("#q").value.trim();
+  papers = await (await fetch("/api/papers?q=" + encodeURIComponent(q) + "&view=" + $("#view").value)).json();
+  const topic = $("#topic").value;
+  const shown = topic ? papers.filter(p => (p.topics || "").split("; ").includes(topic)) : papers;
+  $("#count").textContent = t(`${shown.length} papers`, `${shown.length} 篇`) + (q ? t(` matching “${q}”`, ` 匹配“${q}”`) : "");
+  listed = shown; rendered = 0;
+  $("#items").innerHTML = "";
+  renderMore();
+}
+
+// The list can hold thousands of entries; render it in slices as the user scrolls.
+let listed = [], rendered = 0;
+const SLICE = 300;
+function itemHTML(p) {
+  const au = (p.authors || "").split("; ").filter(Boolean);
+  return `<div class="item ${p.key === current ? "active" : ""}" data-key="${esc(p.key)}">
+    ${p.type === "incollection" ? `<div class="book">📖 ${esc(p.booktitle || p.journal || t("Book chapter", "书的章节"))}</div>` : ""}
+    <div class="t">${esc(p.title || p.key)}</div>
+    <div class="m"><span>${esc(au.slice(0, 2).map(a => a.split(",")[0]).join(", "))}${au.length > 2 ? t(" et al.", " 等") : ""} ${esc(p.year)}</span>
+      ${p.hits ? `<span class="pill">${t(`${p.hits} pages`, `全文 ${p.hits} 页`)}</span>` : ""}
+      ${p.pdf ? "" : `<span class="pill off">${t("no PDF", "无 PDF")}</span>`}</div>
+  </div>`;
+}
+function renderMore() {
+  if (rendered >= listed.length) return;
+  $("#items").insertAdjacentHTML("beforeend", listed.slice(rendered, rendered + SLICE).map(itemHTML).join(""));
+  rendered = Math.min(listed.length, rendered + SLICE);
+}
+$("#list").addEventListener("scroll", () => {
+  const el = $("#list");
+  if (el.scrollTop + el.clientHeight > el.scrollHeight - 600) renderMore();
+});
+
+// ---- PDF reader (PDF.js in an iframe, same origin, so we can drive it directly)
+function viewerApp() { try { return $("#pdf")?.contentWindow?.PDFViewerApplication; } catch (e) { return null; } }
+
+function gotoPage(page) {
+  const app = viewerApp(), q = $("#q").value.trim();
+  document.querySelectorAll(".chip").forEach(c => c.classList.toggle("cur", +c.dataset.page === page));
+  if (app && app.pdfDocument) {
+    app.page = page;
+    if (q) app.eventBus.dispatch("find", {source: null, type: "", query: q, caseSensitive: false, entireWord: false,
+                                          highlightAll: true, findPrevious: false, matchDiacritics: false});
+  } else {
+    $("#pdf").contentWindow.location.hash = `page=${page}` + (q ? `&search=${encodeURIComponent(q)}` : "");
+  }
+}
+
+async function show(key) {
+  current = key;
+  document.querySelectorAll(".item").forEach(e => e.classList.toggle("active", e.dataset.key === key));
+  const q = $("#q").value.trim();
+  const d = await (await fetch(`/api/paper?key=${encodeURIComponent(key)}&q=${encodeURIComponent(q)}`)).json();
+  cur = d;
+  const m = d.meta, f = d.fulltext || {}, qa = f.quality || {};
+  const au = m.authors || [];
+  const isChapter = m.type === "incollection";
+  const venue = [isChapter ? (m.booktitle ? t(`in: ${m.booktitle}`, `收录于《${m.booktitle}》`) : t("Book chapter", "书的章节")) : (m.journal || m.booktitle || m.publisher), m.year, m.volume && `${m.volume}${m.number ? `(${m.number})` : ""}`, m.pages && `pp. ${m.pages}`].filter(Boolean).join(" · ");
+  const low = (qa.low_coverage_pages || []).length, needs = qa.needs_ocr;
+  const qline = f.pdf_pages
+    ? `${f.pdf_pages} ${t("pages · text agreement", "页 · 文字吻合度")} ${qa.coverage != null ? Math.round(qa.coverage * 100) + "%" : "—"}`
+      + (needs === "all" ? t(" · scan, waiting for OCR", " · 扫描件，待 OCR") : (needs && needs.length ? t(` · ${needs.length} pages waiting for OCR`, ` · ${needs.length} 页待 OCR`) : ""))
+      + (low ? t(` · ${low} pages to double-check`, ` · ${low} 页需复核`) : "")
+    : "";
+  const first = d.hits[0]?.page || 1;
+  $("#reader").innerHTML = `
+    <div id="bar">
+      <div class="row">
+        <div class="info">
+          <div class="title" title="${esc(m.title)}">${esc(m.title)}</div>
+          <div class="sub">${esc(au.slice(0, 4).join("; "))}${au.length > 4 ? t(" et al.", " 等") : ""} · ${esc(venue)}${m.doi ? ` · <a href="https://doi.org/${esc(m.doi)}" target="_blank">doi</a>` : ""}</div>
+        </div>
+        <div class="actions">
+          <button id="cite" title="${t("Copy", "复制")} \\cite{${esc(m.citekey)}}">\\cite</button>
+          <button id="bib">BibTeX</button>
+          ${m.pdf ? `<button id="skim" title="${t("Open the PDF in your reader, e.g. to annotate it", "用外部阅读器打开（用于批注）")}">${CONF.skim ? "Skim" : t("Open", "打开")}</button>` : ""}
+          <button id="notesBtn" class="${drawerOpen ? "on" : ""}">${t("Notes", "笔记")}</button>
+          <button id="delBtn" class="danger" title="${t("Remove this entry from the library", "从文献库中删除这一条")}">${t("Remove", "删除")}</button>
+        </div>
+      </div>
+      <div id="hits">${d.hits.length ? `<span class="lbl">${t("Matches", "命中")}</span>` + d.hits.map(h =>
+        `<span class="chip ${h.page === first ? "cur" : ""}" data-page="${h.page}" title="${esc(h.snippet.replace(/<\/?mark>/g, ""))}">p.${h.page}${h.label ? ` · ${esc(h.label)}` : ""}</span>`).join("") : ""}</div>
+      ${qline ? `<div class="quality ${low || (qa.coverage != null && qa.coverage < 0.9) ? "warn" : ""}">${esc(qline)}</div>` : ""}
+    </div>
+    <div id="stage">
+      ${m.pdf ? `<iframe id="pdf" src="/pdfjs/web/viewer.html?file=${encodeURIComponent("/pdf/" + key)}#page=${first}${q && d.hits.length ? `&search=${encodeURIComponent(q)}` : ""}&pagemode=none"></iframe>`
+              : nopdfPanel(m)}
+      <div id="drawer" class="${drawerOpen ? "open" : ""}"></div>
+    </div>`;
+  renderDrawer();
+  $("#cite").onclick = () => { copy(`\\cite{${m.citekey}}`); toast(t("Copied", "已复制") + ` \\cite{${m.citekey}}`); };
+  $("#bib").onclick = () => { copy(d.bibtex); toast(t("Copied BibTeX", "已复制 BibTeX")); };
+  $("#notesBtn").onclick = () => {
+    drawerOpen = !drawerOpen;
+    try { localStorage.setItem("drawer", drawerOpen ? "1" : "0"); } catch (e) {}
+    $("#drawer").classList.toggle("open", drawerOpen); $("#notesBtn").classList.toggle("on", drawerOpen);
+  };
+  if ($("#skim")) $("#skim").onclick = async () => {
+    const page = viewerApp()?.page || first;
+    const r = await (await fetch("/api/open", {method: "POST", body: JSON.stringify({key, page})})).json();
+    if (!r.ok) toast(r.error);
+  };
+  document.querySelectorAll(".chip").forEach(c => c.onclick = () => gotoPage(+c.dataset.page));
+  $("#delBtn").onclick = () => confirmDelete(m, key);
+}
+
+// Entries without a PDF: where to get it. A PDF dropped into the inbox is matched to this entry.
+function nopdfPanel(m) {
+  const links = CONF.links.filter(l => /^https?:/.test(l.url) && (m.doi || !l.url.includes("{doi}")))
+    .map(l => [l.url.replace("{doi}", encodeURIComponent(m.doi || "")).replace("{title}", encodeURIComponent(m.title || "")), l.label]);
+  return `<div id="nopdf" style="flex-direction:column;gap:12px;text-align:center;padding:24px">
+    <div style="font-size:15px;color:var(--ink)">${t("No PDF for this paper yet", "这篇文献还没有 PDF")}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">${links.map(([u, l]) =>
+      `<a href="${esc(u)}" target="_blank" rel="noopener"><button>${esc(l)}</button></a>`).join("")}</div>
+    <div style="font-size:12.5px">${t("Drop the PDF onto this window, or into", "下载后拖进这个窗口，或放进")} <b>${esc(CONF.inbox)}</b>${t("; it is matched to this entry.", "，会自动匹配到这一条。")}</div>
+  </div>`;
+}
+
+function confirmDelete(m, key) {
+  $("#modalBody").innerHTML = `<b>${esc(m.title || key)}</b><br><span style="color:var(--muted)">${esc(key)}</span>
+    <p>${t("Its card, including your notes, and its full text are deleted.", "卡片（包括你的笔记）和全文会被删除。")} ${m.pdf ? t("The PDF file is kept.", "PDF 文件默认保留在原处。") : ""}</p>`;
+  $("#trashPdf").checked = false;
+  $("#trashPdf").parentElement.style.display = m.pdf ? "" : "none";
+  $("#modal").hidden = false;
+  $("#mCancel").onclick = () => { $("#modal").hidden = true; };
+  $("#mOk").onclick = async () => {
+    const r = await (await fetch("/api/delete", {method: "POST", body: JSON.stringify({key, trash_pdf: $("#trashPdf").checked})})).json();
+    $("#modal").hidden = true;
+    if (!r.ok) return toast(r.error || t("Could not remove it", "删除失败"));
+    toast(r.pdf_trashed && r.pdf_trashed.length ? t("Removed; the PDF is in the Trash", "已删除，PDF 已移到废纸篓") : t("Removed from the library", "已从文献库删除"));
+    current = null;
+    $("#reader").innerHTML = `<div id="stage"><div class="empty">${t("Removed. Choose another paper", "已删除。选择左侧一篇文献")}</div></div>`;
+    load();
+  };
+}
+
+function renderDrawer() {
+  const s = cur.sections, m = cur.meta;
+  $("#drawer").innerHTML = `
+    <div class="tags">${(m.topics || []).map(t => `<span class="pill">${esc(t)}</span>`).join("")}${(m.tags || []).slice(0, 12).map(t => `<span class="pill off">${esc(t)}</span>`).join("")}</div>
+    <section><h3>${t("My notes", "我的笔记")} <span class="saved" id="saved"></span></h3><textarea id="notes" placeholder="${t("Just write; saved when you leave the box", "直接写，离开输入框自动保存")}">${esc(s.notes || "")}</textarea></section>
+    ${s.annotations ? `<section><h3>${t("Annotations (click a page number)", "批注（点页码跳转）")}</h3><div class="md">${md(s.annotations)}</div></section>` : ""}
+    ${s.abstract ? `<section><h3>${t("Abstract", "摘要")}</h3><div class="md">${md(s.abstract)}</div></section>` : ""}
+    <section><h3>${t("AI summary", "AI 摘要")}</h3><div class="md">${md(s.ai || "")}</div></section>
+    ${cur.other.map(([h, text]) => `<section><details><summary>${esc(h)}</summary><div class="legacy md">${md(text)}</div></details></section>`).join("")}`;
+  $("#drawer").querySelectorAll(".pg").forEach(p => p.onclick = () => gotoPage(+p.dataset.page));
+  const ta = $("#notes"); let orig = ta.value;
+  ta.onblur = async () => {
+    if (ta.value === orig) return;
+    await fetch("/api/notes", {method: "POST", body: JSON.stringify({key: current, text: ta.value})});
+    orig = ta.value; $("#saved").textContent = t("saved", "已保存");
+  };
+}
+
+$("#items").onclick = e => { const it = e.target.closest(".item"); if (it) show(it.dataset.key); };
+$("#q").oninput = () => { clearTimeout(timer); timer = setTimeout(async () => { await load(); if (current) show(current); }, 300); };
+$("#topic").onchange = load;
+$("#view").onchange = load;
+$("#toggleList").onclick = () => $("#main").classList.toggle("collapsed");
+(async () => {
+  CONF = await (await fetch("/api/config")).json();
+  localise();
+  const f = await (await fetch("/api/facets")).json();
+  $("#view").innerHTML += `<option value="nopdf">${t("No PDF", "缺 PDF")} (${f.views.nopdf})</option><option value="needsmeta">${t("No metadata", "待补全元数据")} (${f.views.needsmeta})</option>`;
+  $("#topic").innerHTML += f.topics.map(([name, n]) => `<option value="${esc(name)}">${esc(name)} (${n})</option>`).join("");
+  $("#topic").hidden = !f.topics.length;
+  load();
+})();
+</script>
+</body>
+</html>

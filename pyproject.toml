@@ -1,0 +1,40 @@
+[project]
+name = "my-librarian"
+version = "0.1.0"
+description = "A personal literature library that Claude and other AI apps can search, read and cite by page"
+readme = "README.md"
+requires-python = ">=3.12"
+license = "AGPL-3.0-or-later"
+license-files = ["LICENSE", "src/my_librarian/ui/pdfjs/LICENSE"]
+authors = [{ name = "Shengqiao Lin" }]
+keywords = ["mcp", "literature", "pdf", "zotero", "bibtex", "research"]
+dependencies = [
+  "bibtexparser>=1.4,<2",
+  "mcp>=2.0,<3",
+  "pymupdf4llm>=1.28.2,<3",
+  "pyyaml>=6",
+  "rapidfuzz>=3,<5",
+  "pyobjc-framework-cocoa>=12.2,<14; sys_platform == 'darwin'",
+  "pyobjc-framework-quartz>=12.2,<14; sys_platform == 'darwin'",
+  "pyobjc-framework-vision>=12.2,<14; sys_platform == 'darwin'",
+]
+
+[project.optional-dependencies]
+app = ["pywebview>=6.2,<7"]
+
+[project.scripts]
+lit = "my_librarian.cli:main"
+my-librarian-mcp = "my_librarian.mcp_server:main"
+
+[project.urls]
+Repository = "https://github.com/poliscinotdatasci/my-librarian"
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/my_librarian"]
