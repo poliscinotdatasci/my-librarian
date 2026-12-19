@@ -1,7 +1,7 @@
 # My Librarian
 
 <p align="center">
-  <a href="https://github.com/poliscinotdatasci/my-librarian/releases/latest"><img src="https://img.shields.io/badge/%E2%AC%87%20%E4%B8%8B%E8%BD%BD%20DMG-2563EB?style=for-the-badge" alt="⬇ 下载 DMG" height="48"></a>
+  <a href="https://github.com/poliscinotdatasci/my-librarian/releases/latest"><img src=".github/download-dmg.zh.svg" alt="⬇ 下载 DMG" width="250"></a>
   <br>
   <sub>Apple 芯片（M1 或更新） · macOS 14 或更高版本</sub>
 </p>
