@@ -1,6 +1,6 @@
 """Where everything lives. Settings come from <home>/config.json; every key is optional.
 
-<home> is ~/.my-librarian, or $MY_LIBRARIAN_HOME. It holds the config, the search index, logs and caches (all local,
+<home> is ~/Library/Application Support/My Librarian (~/.my-librarian on other systems), or $MY_LIBRARIAN_HOME. It holds the config, the search index, logs and caches (all local,
 all rebuildable). The library itself lives in `library_dir`, which may be a synced folder (Dropbox, iCloud, ...).
 """
 
@@ -9,9 +9,11 @@ from __future__ import annotations
 import json
 import os
 import re
+import sys
 from pathlib import Path
 
-HOME = Path(os.environ.get("MY_LIBRARIAN_HOME") or "~/.my-librarian").expanduser()
+HOME = Path(os.environ.get("MY_LIBRARIAN_HOME") or
+            ("~/Library/Application Support/My Librarian" if sys.platform == "darwin" else "~/.my-librarian")).expanduser()
 CONFIG = HOME / "config.json"
 
 

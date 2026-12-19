@@ -23,6 +23,8 @@ def _brand_process() -> None:
 
 
 def main() -> None:
+    from .setup import first_start
+    first_start()
     try:
         import webview
     except ImportError:

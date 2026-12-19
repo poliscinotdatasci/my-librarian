@@ -18,22 +18,39 @@ The assistant searches the full text of your own papers, reads the relevant page
 
 ## Install
 
-You need a Mac with macOS 13 or later. Open Terminal and paste:
+**[⬇︎ Download the latest release](../../releases/latest)** (the `.dmg` file). You need a Mac with Apple silicon (M1 or newer) and macOS 14 or later.
+
+1. Open the `.dmg` and drag **My Librarian** into Applications.
+2. Open it from Applications. The first time, macOS blocks it, because the app is not signed with a paid Apple certificate:
+   - Click **Done** on the warning (do *not* move it to the Trash), open **System Settings → Privacy & Security**, scroll down and click **Open Anyway**.
+   - If it still does not open, or is called "damaged", run this in Terminal and open it again:
+     ```bash
+     xattr -cr "/Applications/My Librarian.app"
+     ```
+3. Click **Set Up**. The app creates your library in `~/My Librarian`, starts watching its `Inbox` folder, and connects to Claude Desktop, Claude Code and Codex, whichever you have. Existing settings are kept.
+
+Restart Claude Desktop, drop a PDF into the inbox (or onto the app's window), and ask about it.
+
+<details>
+<summary>Install from Terminal instead</summary>
 
 ```bash
 curl -LsSf https://raw.githubusercontent.com/poliscinotdatasci/my-librarian/main/install.sh | bash
 ```
 
-This installs the program (and [uv](https://docs.astral.sh/uv/), which manages its Python, if you do not have it) and then runs `lit setup`, which
+This installs the program with [uv](https://docs.astral.sh/uv/) (and uv itself, if needed), puts the app into the Applications folder of your home folder, and runs the same setup. macOS does not block it. Options go at the end, e.g. `| bash -s -- --library-dir ~/Dropbox/Library --pdf-dir ~/Papers`. If Terminal does not find `lit`, open a new window.
 
-1. creates your library in `~/My Librarian`,
-2. watches `~/My Librarian/Inbox`, so PDFs dropped there are added by themselves,
-3. puts a **My Librarian** app in the Applications folder of your home folder,
-4. connects the library to Claude Desktop, Claude Code and Codex, whichever you have. Existing settings are kept.
+</details>
 
-Restart Claude Desktop, drop a PDF into the inbox, and ask about it.
+### The command line
 
-To choose other folders, add options at the end: `| bash -s -- --library-dir ~/Dropbox/Library --pdf-dir ~/Papers`. You can also run `lit setup` again at any time. If Terminal does not find `lit`, open a new window.
+Importing and a few other jobs use the command `lit`. If you installed from the `.dmg`, make it available first, and then open a new Terminal window:
+
+```bash
+echo 'alias lit="/Applications/My\ Librarian.app/Contents/MacOS/lit"' >> ~/.zshrc
+```
+
+To use other folders, run e.g. `lit setup --library-dir ~/Dropbox/Library`.
 
 ## Bring in an existing collection
 
@@ -89,7 +106,7 @@ None of these tools changes your library. For another MCP client, `lit setup --p
 
 ## Settings
 
-`~/.my-librarian/config.json`; all keys are optional.
+`~/Library/Application Support/My Librarian/config.json`; all keys are optional.
 
 | Key | Meaning |
 |---|---|
@@ -119,7 +136,7 @@ None of these tools changes your library. For another MCP client, `lit setup --p
 
 - Text from OCR and from complex tables can contain errors. The tools flag such pages; check numbers against the PDF.
 - Metadata is matched automatically and is sometimes wrong, above all for books, chapters and works without a DOI.
-- Windows and Linux are not supported. Search and the MCP server may run there; OCR, the app and the inbox watcher do not.
+- Intel Macs, Windows and Linux are not supported. Search and the MCP server may run on Linux; OCR, the app and the inbox watcher do not.
 
 ## Uninstall
 
@@ -127,9 +144,7 @@ None of these tools changes your library. For another MCP client, `lit setup --p
 lit setup --uninstall
 ```
 
-```bash
-uv tool uninstall my-librarian
-```
+Then move the app to the Trash or, if you installed from Terminal, run `uv tool uninstall my-librarian`.
 
 Your library folder stays where it is.
 
@@ -139,7 +154,7 @@ Your library folder stays where it is.
 uv run --extra app --group dev pytest
 ```
 
-Tests use a temporary library and no network.
+Tests use a temporary library and no network. `macos/build_dmg.sh` builds the `.dmg`.
 
 ## License
 

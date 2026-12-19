@@ -18,22 +18,39 @@ AI 会检索你自己的论文全文，读相关的页，用 `[Muller2020, p.12]
 
 ## 安装
 
-需要 macOS 13 或更新的系统。打开“终端”，粘贴：
+**[⬇︎ 下载最新版](../../releases/latest)**（`.dmg` 文件）。需要 Apple 芯片的 Mac（M1 或更新），macOS 14 或更高版本。
+
+1. 打开 `.dmg`，把 **My Librarian** 拖进“应用程序”。
+2. 从“应用程序”里打开它。本软件没有 Apple 付费签名，第一次会被 macOS 拦下：
+   - 在提示里点“完成”（**不要**移到废纸篓），打开“系统设置 → 隐私与安全性”，往下找到 My Librarian，点“仍要打开”。
+   - 如果还是打不开，或提示“已损坏”，在终端运行下面这行，再重新打开：
+     ```bash
+     xattr -cr "/Applications/My Librarian.app"
+     ```
+3. 点“开始设置”。应用会在 `~/My Librarian` 建好文献库，开始监视其中的 `Inbox` 文件夹，并接上你已安装的 Claude 桌面版、Claude Code 和 Codex，原有设置不变。
+
+重启 Claude 桌面版，往 Inbox 里（或应用窗口上）放一个 PDF，就可以提问了。
+
+<details>
+<summary>也可以用终端安装</summary>
 
 ```bash
 curl -LsSf https://raw.githubusercontent.com/poliscinotdatasci/my-librarian/main/install.sh | bash
 ```
 
-它会安装程序（如果没有 [uv](https://docs.astral.sh/uv/)，会一并装上，用来管理 Python），然后运行 `lit setup`：
+它用 [uv](https://docs.astral.sh/uv/) 安装程序（没有 uv 会一并装上），把应用放进个人文件夹的“应用程序”，并完成同样的设置，不会被 macOS 拦下。选项加在末尾，例如 `| bash -s -- --library-dir ~/Dropbox/Library --pdf-dir ~/Papers`。如果终端提示找不到 `lit`，新开一个窗口即可。
 
-1. 在 `~/My Librarian` 建好文献库；
-2. 监视 `~/My Librarian/Inbox`，放进去的 PDF 会自动入库；
-3. 在个人文件夹的“应用程序”里放一个 **My Librarian** 应用；
-4. 接上你已安装的 Claude 桌面版、Claude Code 和 Codex，原有设置不变。
+</details>
 
-重启 Claude 桌面版，往 Inbox 里放一个 PDF，就可以提问了。
+### 命令行
 
-想换文件夹，在命令末尾加选项：`| bash -s -- --library-dir ~/Dropbox/Library --pdf-dir ~/Papers`。之后也可以随时重新运行 `lit setup`。如果终端提示找不到 `lit`，新开一个窗口即可。
+导入文献等少数操作要用到 `lit` 命令。如果是用 `.dmg` 安装的，先运行下面这行，然后新开一个终端窗口：
+
+```bash
+echo 'alias lit="/Applications/My\ Librarian.app/Contents/MacOS/lit"' >> ~/.zshrc
+```
+
+想换文件夹，运行例如 `lit setup --library-dir ~/Dropbox/Library`。
 
 ## 导入已有的文献
 
@@ -89,7 +106,7 @@ lit enrich
 
 ## 设置
 
-设置文件是 `~/.my-librarian/config.json`，所有项都可以不填。
+设置文件是 `~/Library/Application Support/My Librarian/config.json`，所有项都可以不填。
 
 | 项 | 含义 |
 |---|---|
@@ -110,7 +127,7 @@ lit enrich
 
 - OCR 和复杂表格的文字可能有错。工具会标出这类页面，数字请对照 PDF 核实。
 - 元数据是自动匹配的，有时会错，尤其是书、书的章节和没有 DOI 的文献。
-- 不支持 Windows 和 Linux。检索和 MCP 或许能运行，OCR、应用窗口和文件夹监视不能。
+- 不支持 Intel 芯片的 Mac、Windows 和 Linux。检索和 MCP 在 Linux 上或许能运行，OCR、应用窗口和文件夹监视不能。
 
 ## 卸载
 
@@ -118,9 +135,7 @@ lit enrich
 lit setup --uninstall
 ```
 
-```bash
-uv tool uninstall my-librarian
-```
+然后把应用移到废纸篓；用终端安装的则运行 `uv tool uninstall my-librarian`。
 
 文献库文件夹会留在原处。
 

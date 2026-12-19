@@ -3,7 +3,9 @@
 set -euo pipefail
 SOURCE="${MY_LIBRARIAN_SOURCE:-https://github.com/poliscinotdatasci/my-librarian/archive/refs/heads/main.tar.gz}"
 
-[ "$(uname)" = Darwin ] || { echo "This installer is for macOS."; exit 1; }
+if [ "$(uname)" != Darwin ] || [ "$(sysctl -n hw.optional.arm64 2>/dev/null)" != 1 ] || [ "$(sw_vers -productVersion | cut -d. -f1)" -lt 14 ]; then
+  echo "My Librarian needs a Mac with Apple silicon and macOS 14 or later."; exit 1
+fi
 export PATH="$HOME/.local/bin:$PATH"
 if ! command -v uv >/dev/null; then
   echo "Installing uv (Python package manager, https://docs.astral.sh/uv/)…"
