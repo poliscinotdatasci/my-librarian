@@ -1,5 +1,11 @@
 # My Librarian
 
+<p align="center">
+  <a href="https://github.com/poliscinotdatasci/my-librarian/releases/latest"><img src="https://img.shields.io/badge/%E2%AC%87%20%E4%B8%8B%E8%BD%BD%20DMG-2563EB?style=for-the-badge" alt="⬇ 下载 DMG" height="48"></a>
+  <br>
+  <sub>Apple 芯片（M1 或更新） · macOS 14 或更高版本</sub>
+</p>
+
 [English](README.md)
 
 Mac 上的个人文献库。Claude（以及 Codex 和其他支持 MCP 的 AI 应用）可以直接检索、阅读你的论文，并且**按页码引用**。
